@@ -52,28 +52,4 @@ def buscar_departamento(numero):
     conexion.close()
     return resultado
     
-def crear_base_datos():
-    conexion = sqlite3.connect(DB_NAME)
-    cursor = conexion.cursor()
-    cursor.execute ('''
-        CREATE TABLE IF NOT EXISTS departamento(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        numero TEXT NOT NULL,
-        torre TEXT,
-        estado TEXT,
-        observaciones TEXT
-        )
-    ''')
-
-    conexion.commit()
-    conexion.close()
-
-crear_base_datos()
-agregar_departamento("204",
-    "Torre 1",
-    "habitado",
-    "Departamento de prueba"
-)
-print(buscar_departamento("204"))
-
         
