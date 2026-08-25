@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from database import crear_base, conectar, registrar_historial
-
+from sqlite3 import Error, IntegrityError
 # =========================================================
 # BASE DE DATOS
 # =========================================================
@@ -612,82 +612,75 @@ def guardar_cambios():
  # =========================================================
  
 def eliminar():
-     seleccionado = tabla.selection()
- 
-     if not seleccionado:
-         messagebox.showwarning(
-             "Eliminar",
-             "Selecciona un departamento de la tabla."
-         )
-         return
- 
-     item = tabla.item(seleccionado[0])
-     valores = item["values"]
- 
-     id_departamento = valores[0]
- 
-     confirmar = messagebox.askyesno(
-         "Confirmar eliminación",
-         "¿Seguro que quieres eliminar este departamento?"
-     )
- 
-     if not confirmar:
-         return
- 
-    conexion = conectar()
+    seleccionado = tabla.selection()
+
+    if not seleccionado:
+        messagebox.showwarning(
+            "Eliminar",
+            "Selecciona un departamento de la tabla."
+        )
+        return
+
+    valores = tabla.item(seleccionado[0])["values"]
+    id_departamento = valores[0]
+
+    if not messagebox.askyesno(
+        "Confirmar eliminación",
+        "¿Seguro que quieres eliminar este departamento?"
+    ):
+        return
+
+    conexion = None
 
     try:
+        conexion = conectar()
         cursor = conexion.cursor()
-
         cursor.execute(
             "DELETE FROM departamentos WHERE id = ?",
             (id_departamento,)
         )
-
         conexion.commit()
 
-    except Exception:
-        conexion.rollback()
+    except IntegrityError:
+        if conexion is not None:
+            conexion.rollback()
 
         messagebox.showerror(
             "No se puede eliminar",
             "Este departamento tiene personas o vehículos asociados. "
             "Primero elimina o reasigna esos registros."
+        )
+        return
+
+    except Error as error:
+        if conexion is not None:
+            conexion.rollback()
+
+        messagebox.showerror(
+            "Error de base de datos",
+            f"No se pudo eliminar el departamento.\n{error}"
         )
         return
 
     finally:
-        conexion.close()
+        if conexion is not None:
+            conexion.close()
 
-    except Exception:
-        conexion.rollback()
-
-        messagebox.showerror(
-            "No se puede eliminar",
-            "Este departamento tiene personas o vehículos asociados. "
-            "Primero elimina o reasigna esos registros."
-        )
-        return
-
-        finally:
-        conexion.close()
-
-        registrar_historial(
+    registrar_historial(
         "Eliminación",
         valores[1],
         valores[2],
         valores[3],
         valores[4],
         valores[5]
-     )
-     messagebox.showinfo(
+    )
+    messagebox.showinfo(
         "Eliminado",
         "El departamento fue eliminado."
-     )
- 
-     cargar_datos()
- 
-    
+    )
+    cargar_datos()
+
+
 # =========================================================
 # LIMPIAR
 # =========================================================
