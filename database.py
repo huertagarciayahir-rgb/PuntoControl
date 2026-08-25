@@ -1,55 +1,86 @@
 import sqlite3
+from pathlib import Path
 
-DB_NAME = 'punto_control.db'
+DB_NAME = Path(__file__).resolve().with_name("punto_control.db")
 
-def crear_base_datos():
+
+def conectar():
     conexion = sqlite3.connect(DB_NAME)
+    conexion.execute("PRAGMA foreign_keys = ON")
+    return conexion
+
+
+def crear_base():
+    conexion = conectar()
     cursor = conexion.cursor()
-    cursor.execute ('''
-        CREATE TABLE IF NOT EXISTS departamento(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        numero TEXT NOT NULL,
-        torre TEXT,
-        estado TEXT,
-        observaciones TEXT,
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS departamentos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            departamento TEXT NOT NULL,
+            nombre TEXT NOT NULL,
+            apellido TEXT NOT NULL,
+            torre TEXT NOT NULL,
+            numero TEXT NOT NULL,
+            habilitado TEXT NOT NULL
         )
-    ''')
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS historial (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            accion TEXT NOT NULL,
+            departamento TEXT,
+            nombre TEXT,
+            apellido TEXT,
+            torre TEXT,
+            numero TEXT,
+            fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS personas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            departamento_id INTEGER NOT NULL,
+            nombre TEXT NOT NULL,
+            apellido TEXT NOT NULL,
+            tipo TEXT NOT NULL,
+            telefono TEXT,
+            estado TEXT NOT NULL DEFAULT 'Habilitado',
+            observaciones TEXT,
+            FOREIGN KEY (departamento_id)
+                REFERENCES departamentos(id)
+                ON DELETE RESTRICT
+        )
+    """)
+    conexion.commit()
+    conexion.close()
+
+
+def registrar_historial(
+    accion,
+    departamento,
+    nombre,
+    apellido,
+    torre,
+    numero
+):
+    conexion = conectar()
+    cursor = conexion.cursor()
+
+    cursor.execute("""
+        INSERT INTO historial
+        (accion, departamento, nombre, apellido, torre, numero)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        accion,
+        departamento,
+        nombre,
+        apellido,
+        torre,
+        numero
+    ))
 
     conexion.commit()
     conexion.close()
-    
-    
-def agregar_departamento(numero, torre, estado, observaciones):
-    conexion = sqlite3.connect(DB_NAME)
-    cursor = conexion.cursor()
-
-    cursor.execute (
-        '''      
-        INSERT or IGNORE INTO departamento 
-        (numero, torre, estado, observaciones)
-        VALUES (?, ?, ?, ?)''', 
-        (numero, torre, estado, observaciones)
-    )
-
-    conexion.commit()
-    conexion.close()
-
-
-def buscar_departamento(numero):
-    conexion = sqlite3.connect(DB_NAME)
-    cursor = conexion.cursor()
-
-    cursor.execute(
-        '''
-        SELECT numero, torre, estado, observaciones
-        FROM departamento
-        WHERE numero = ?
-        ''',
-        (numero,)
-    )
-
-    resultado = cursor.fetchone()
-    conexion.close()
-    return resultado
-    
-        

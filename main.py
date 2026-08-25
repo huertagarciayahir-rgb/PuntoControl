@@ -1,70 +1,13 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-import sqlite3
 
-DB_NAME = "punto_control.db"
+from database import crear_base, conectar, registrar_historial
 
 # =========================================================
 # BASE DE DATOS
 # =========================================================
 
-def conectar():
-    return sqlite3.connect(DB_NAME)
-
-
-def crear_base():
-    conexion = conectar()
-    cursor = conexion.cursor()
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS departamentos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            departamento TEXT NOT NULL,
-            nombre TEXT NOT NULL,
-            apellido TEXT NOT NULL,
-            torre TEXT NOT NULL,
-            numero TEXT NOT NULL,
-            habilitado TEXT NOT NULL
-        )
-    """)
-
-    # Revisar las columnas que ya existen
-    cursor.execute("PRAGMA table_info(departamentos)")
-    columnas = [fila[1] for fila in cursor.fetchall()]
-
-    # Agregar columnas que falten
-    if "departamento" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN departamento TEXT"
-        )
-
-    if "nombre" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN nombre TEXT"
-        )
-
-    if "apellido" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN apellido TEXT"
-        )
-
-    if "torre" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN torre TEXT"
-        )
-
-    if "numero" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN numero TEXT"
-        )
-
-    if "habilitado" not in columnas:
-        cursor.execute(
-            "ALTER TABLE departamentos ADD COLUMN habilitado TEXT"
-        )
-
-    conexion.commit()
-    conexion.close()
+crear_base()
 # =========================================================
 # GUARDAR
 # =========================================================
@@ -102,6 +45,14 @@ def guardar():
 
     conexion.commit()
     conexion.close()
+    registrar_historial(
+        "Alta",
+        departamento,
+        nombre,
+        apellido,
+        torre,
+        numero
+    )
 
     messagebox.showinfo(
         "Guardado",
@@ -639,6 +590,15 @@ def guardar_cambios():
     conexion.commit()
     conexion.close()
 
+    registrar_historial(
+        "Editados",
+        departamento,
+        nombre,
+        apellido,
+        torre,
+        numero
+    )
+
     messagebox.showinfo(
         "Actualizado",
         "El departamento fue actualizado correctamente."
@@ -674,20 +634,55 @@ def eliminar():
      if not confirmar:
          return
  
-     conexion = conectar()
-     cursor = conexion.cursor()
- 
-     cursor.execute(
-         "DELETE FROM departamentos WHERE id = ?",
-         (id_departamento,)
+    conexion = conectar()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute(
+            "DELETE FROM departamentos WHERE id = ?",
+            (id_departamento,)
+        )
+
+        conexion.commit()
+
+    except Exception:
+        conexion.rollback()
+
+        messagebox.showerror(
+            "No se puede eliminar",
+            "Este departamento tiene personas o vehículos asociados. "
+            "Primero elimina o reasigna esos registros."
+        )
+        return
+
+    finally:
+        conexion.close()
+
+    except Exception:
+        conexion.rollback()
+
+        messagebox.showerror(
+            "No se puede eliminar",
+            "Este departamento tiene personas o vehículos asociados. "
+            "Primero elimina o reasigna esos registros."
+        )
+        return
+
+        finally:
+        conexion.close()
+
+        registrar_historial(
+        "Eliminación",
+        valores[1],
+        valores[2],
+        valores[3],
+        valores[4],
+        valores[5]
      )
- 
-     conexion.commit()
-     conexion.close()
- 
      messagebox.showinfo(
-         "Eliminado",
-         "El departamento fue eliminado."
+        "Eliminado",
+        "El departamento fue eliminado."
      )
  
      cargar_datos()
@@ -961,6 +956,328 @@ combo_estado.grid(
 # =========================================================
 # MENÚ DE TRES PUNTOS
 # =========================================================
+def abrir_personas():
+    seleccionado = tabla.selection()
+
+    if not seleccionado:
+        messagebox.showwarning(
+            "Personas",
+            "Primero selecciona un departamento en la tabla."
+        )
+        return
+
+    valores = tabla.item(seleccionado[0])["values"]
+    departamento_id = valores[0]
+
+    ventana_personas = tk.Toplevel(ventana)
+    ventana_personas.title("Personas / Residentes")
+    ventana_personas.geometry("700x620")
+
+    tk.Label(
+        ventana_personas,
+        text=f"Personas del departamento: {valores[1]}",
+        font=("Arial", 16, "bold")
+    ).pack(pady=15)
+
+    formulario_personas = tk.LabelFrame(
+        ventana_personas,
+        text="Datos de la persona",
+        padx=15,
+        pady=15
+    )
+    formulario_personas.pack(fill="x", padx=20, pady=10)
+
+    tk.Label(formulario_personas, text="Nombre:").grid(
+        row=0, column=0, sticky="w", padx=5, pady=5
+    )
+    entrada_nombre_persona = ttk.Entry(formulario_personas, width=30)
+    entrada_nombre_persona.grid(row=0, column=1, padx=5, pady=5)
+
+    tk.Label(formulario_personas, text="Apellido:").grid(
+        row=1, column=0, sticky="w", padx=5, pady=5
+    )
+    entrada_apellido_persona = ttk.Entry(formulario_personas, width=30)
+    entrada_apellido_persona.grid(row=1, column=1, padx=5, pady=5)
+
+    tk.Label(formulario_personas, text="Tipo:").grid(
+        row=2, column=0, sticky="w", padx=5, pady=5
+    )
+    combo_tipo = ttk.Combobox(
+        formulario_personas,
+        values=["Propietario", "Residente", "Habitante"],
+        state="readonly",
+        width=27
+    )
+    combo_tipo.set("Residente")
+    combo_tipo.grid(row=2, column=1, padx=5, pady=5)
+
+    tk.Label(formulario_personas, text="Teléfono:").grid(
+        row=3, column=0, sticky="w", padx=5, pady=5
+    )
+    entrada_telefono = ttk.Entry(formulario_personas, width=30)
+    entrada_telefono.grid(row=3, column=1, padx=5, pady=5)
+
+    tk.Label(formulario_personas, text="Estado:").grid(
+        row=4, column=0, sticky="w", padx=5, pady=5
+    )
+    combo_estado_persona = ttk.Combobox(
+        formulario_personas,
+        values=["Habilitado", "No habilitado"],
+        state="readonly",
+        width=27
+    )
+    combo_estado_persona.set("Habilitado")
+    combo_estado_persona.grid(row=4, column=1, padx=5, pady=5)
+
+    tk.Label(formulario_personas, text="Observaciones:").grid(
+        row=5, column=0, sticky="nw", padx=5, pady=5
+    )
+    texto_observaciones = tk.Text(
+        formulario_personas,
+        width=30,
+        height=4
+    )
+    texto_observaciones.grid(row=5, column=1, padx=5, pady=5)
+
+    marco_lista = tk.LabelFrame(
+        ventana_personas,
+        text="Personas registradas",
+        padx=10,
+        pady=10
+    )
+    marco_lista.pack(fill="x", padx=20, pady=10)
+
+    columnas_personas = (
+        "ID", "Nombre", "Apellido", "Tipo", "Teléfono", "Estado"
+    )
+
+    tabla_personas = ttk.Treeview(
+        marco_lista,
+        columns=columnas_personas,
+        show="headings",
+        height=5
+    )
+
+    for columna in columnas_personas:
+        tabla_personas.heading(columna, text=columna)
+        tabla_personas.column(columna, anchor="center", width=110)
+
+    tabla_personas.pack(side="left", fill="both", expand=True)
+
+    barra_personas = ttk.Scrollbar(
+        marco_lista,
+        orient="vertical",
+        command=tabla_personas.yview
+    )
+    barra_personas.pack(side="right", fill="y")
+
+    tabla_personas.configure(yscrollcommand=barra_personas.set)
+
+    id_persona_editando = None
+
+    def cargar_personas():
+        for item in tabla_personas.get_children():
+            tabla_personas.delete(item)
+
+        conexion = conectar()
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT id, nombre, apellido, tipo, telefono, estado
+            FROM personas
+            WHERE departamento_id = ?
+            ORDER BY id DESC
+        """, (departamento_id,))
+
+        personas = cursor.fetchall()
+        conexion.close()
+
+        for persona in personas:
+            tabla_personas.insert("", tk.END, values=persona)
+
+    def limpiar_formulario_persona():
+        entrada_nombre_persona.delete(0, tk.END)
+        entrada_apellido_persona.delete(0, tk.END)
+        combo_tipo.set("Residente")
+        entrada_telefono.delete(0, tk.END)
+        combo_estado_persona.set("Habilitado")
+        texto_observaciones.delete("1.0", tk.END)
+
+    def editar_persona():
+        nonlocal id_persona_editando
+
+        seleccion = tabla_personas.selection()
+
+        if not seleccion:
+            messagebox.showwarning(
+                "Editar persona",
+                "Selecciona una persona de la tabla."
+            )
+            return
+
+        datos = tabla_personas.item(seleccion[0])["values"]
+
+        conexion = conectar()
+        cursor = conexion.cursor()
+        cursor.execute("""
+            SELECT nombre, apellido, tipo, telefono, estado, observaciones
+            FROM personas
+            WHERE id = ?
+        """, (datos[0],))
+        persona = cursor.fetchone()
+        conexion.close()
+
+        if not persona:
+            messagebox.showerror(
+                "Editar persona",
+                "No se encontró la persona seleccionada."
+            )
+            return
+
+        entrada_nombre_persona.delete(0, tk.END)
+        entrada_nombre_persona.insert(0, persona[0])
+        entrada_apellido_persona.delete(0, tk.END)
+        entrada_apellido_persona.insert(0, persona[1])
+        combo_tipo.set(persona[2])
+        entrada_telefono.delete(0, tk.END)
+        entrada_telefono.insert(0, persona[3] or "")
+        combo_estado_persona.set(persona[4])
+        texto_observaciones.delete("1.0", tk.END)
+        texto_observaciones.insert("1.0", persona[5] or "")
+
+        id_persona_editando = datos[0]
+
+    def eliminar_persona():
+        nonlocal id_persona_editando
+        seleccion = tabla_personas.selection()
+
+        if not seleccion:
+            messagebox.showwarning(
+                "Eliminar persona",
+                "Selecciona una persona de la tabla."
+            )
+            return
+
+        datos = tabla_personas.item(seleccion[0])["values"]
+
+        if not messagebox.askyesno(
+            "Confirmar eliminación",
+            f"¿Eliminar a {datos[1]} {datos[2]}?"
+        ):
+            return
+
+        conexion = conectar()
+        cursor = conexion.cursor()
+
+        cursor.execute(
+            "DELETE FROM personas WHERE id = ?",
+            (datos[0],)
+        )
+
+        conexion.commit()
+        conexion.close()
+
+        cargar_personas()
+        id_persona_editando = None
+        limpiar_formulario_persona()
+
+        messagebox.showinfo(
+            "Eliminado",
+            "La persona fue eliminada correctamente."
+        )
+
+    def guardar_persona():
+        nonlocal id_persona_editando
+
+        nombre = entrada_nombre_persona.get().strip()
+        apellido = entrada_apellido_persona.get().strip()
+        tipo = combo_tipo.get()
+        telefono = entrada_telefono.get().strip()
+        estado = combo_estado_persona.get()
+        observaciones = texto_observaciones.get("1.0", tk.END).strip()
+
+        if not nombre or not apellido:
+            messagebox.showwarning(
+                "Datos incompletos",
+                "Completa nombre y apellido."
+            )
+            return
+
+        conexion = conectar()
+        cursor = conexion.cursor()
+
+        if id_persona_editando is None:
+            cursor.execute("""
+                INSERT INTO personas
+                (departamento_id, nombre, apellido, tipo, telefono, estado, observaciones)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                departamento_id,
+                nombre,
+                apellido,
+                tipo,
+                telefono,
+                estado,
+                observaciones
+            ))
+            mensaje = "La persona fue guardada correctamente."
+        else:
+            cursor.execute("""
+                UPDATE personas
+                SET nombre = ?, apellido = ?, tipo = ?, telefono = ?,
+                    estado = ?, observaciones = ?
+                WHERE id = ?
+            """, (
+                nombre,
+                apellido,
+                tipo,
+                telefono,
+                estado,
+                observaciones,
+                id_persona_editando
+            ))
+            mensaje = "La persona fue actualizada correctamente."
+
+        conexion.commit()
+        conexion.close()
+
+        id_persona_editando = None
+        limpiar_formulario_persona()
+
+        cargar_personas()
+
+        messagebox.showinfo(
+            "Guardado",
+            mensaje
+        )
+
+    botones_personas = tk.Frame(ventana_personas)
+    botones_personas.pack(
+        side="bottom",
+        fill="x",
+        padx=20,
+        pady=10
+    )
+
+    ttk.Button(
+        botones_personas,
+        text="GUARDAR PERSONA",
+        command=guardar_persona
+    ).pack(side="left", padx=5)
+
+    ttk.Button(
+        botones_personas,
+        text="EDITAR SELECCIONADA",
+        command=editar_persona
+    ).pack(side="left", padx=5)
+
+    ttk.Button(
+        botones_personas,
+        text="ELIMINAR SELECCIONADA",
+        command=eliminar_persona
+    ).pack(side="left", padx=5)
+
+    cargar_personas()
 
 def mostrar_menu(event=None):
 
@@ -968,6 +1285,7 @@ def mostrar_menu(event=None):
         ventana,
         tearoff=0
     )
+
     menu.add_command(
     label="✏️ Editar",
     command=editar
@@ -1004,10 +1322,14 @@ def mostrar_menu(event=None):
     )
 
     menu.add_separator()
+    menu.add_command(
+        label="Personas / Residentes",
+        command=abrir_personas
+    )
 
     # OTRAS OPCIONES
     menu.add_command(
-        label="📜 Historia",
+        label="📜 Historial",
         command=mostrar_historia
     )
 
