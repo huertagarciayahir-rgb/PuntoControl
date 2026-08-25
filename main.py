@@ -4,7 +4,6 @@ import sqlite3
 
 DB_NAME = "punto_control.db"
 
-
 # =========================================================
 # BASE DE DATOS
 # =========================================================
@@ -250,18 +249,311 @@ def mostrar_datos(datos):
                 registro[6]
             )
         )
-
-
 # =========================================================
-# ELIMINAR
+# HISTORIA
 # =========================================================
 
-def eliminar():
+def mostrar_historia():
+
+    ventana_historia = tk.Toplevel(ventana)
+
+    ventana_historia.title("Historia del sistema")
+    ventana_historia.geometry("950x500")
+    ventana_historia.minsize(800, 400)
+
+    titulo = tk.Label(
+        ventana_historia,
+        text="Historial",
+        font=("Arial", 20, "bold")
+    )
+    titulo.pack(pady=15)
+
+    marco = tk.Frame(ventana_historia)
+    marco.pack(
+        fill="both",
+        expand=True,
+        padx=20,
+        pady=10
+    )
+
+    columnas = (
+        "ID",
+        "Acción",
+        "Departamento",
+        "Nombre",
+        "Apellido",
+        "Torre",
+        "Número",
+        "Fecha y hora"
+    )
+
+    tabla_historia = ttk.Treeview(
+        marco,
+        columns=columnas,
+        show="headings"
+    )
+
+    for columna in columnas:
+        tabla_historia.heading(
+            columna,
+            text=columna
+        )
+
+        tabla_historia.column(
+            columna,
+            anchor="center",
+            width=110
+        )
+
+    tabla_historia.column(
+        "ID",
+        width=50
+    )
+
+    tabla_historia.pack(
+        side="left",
+        fill="both",
+        expand=True
+    )
+
+    barra = ttk.Scrollbar(
+        marco,
+        orient="vertical",
+        command=tabla_historia.yview
+    )
+
+    barra.pack(
+        side="right",
+        fill="y"
+    )
+
+    tabla_historia.configure(
+        yscrollcommand=barra.set
+    )
+
+    conexion = conectar()
+    cursor = conexion.cursor()
+
+    cursor.execute("""
+        SELECT
+            id,
+            accion,
+            departamento,
+            nombre,
+            apellido,
+            torre,
+            numero,
+            fecha_hora
+        FROM historial
+        ORDER BY id DESC
+    """)
+
+    registros = cursor.fetchall()
+
+    conexion.close()
+
+    for registro in registros:
+        tabla_historia.insert(
+            "",
+            tk.END,
+            values=registro
+        )
+# =========================================================
+# INICIO DE SESIÓN
+# =========================================================
+
+def mostrar_login():
+
+    ventana_login = tk.Toplevel(ventana)
+
+    ventana_login.title("Inicio de sesión")
+    ventana_login.geometry("400x300")
+    ventana_login.resizable(False, False)
+
+    titulo = tk.Label(
+        ventana_login,
+        text="INICIO DE SESIÓN",
+        font=("Arial", 20, "bold")
+    )
+    titulo.pack(pady=20)
+
+    tk.Label(
+        ventana_login,
+        text="Usuario:"
+    ).pack(pady=(10, 5))
+
+    entrada_usuario = ttk.Entry(
+        ventana_login,
+        width=30
+    )
+    entrada_usuario.pack()
+
+    tk.Label(
+        ventana_login,
+        text="Contraseña:"
+    ).pack(pady=(10, 5))
+
+    entrada_contrasena = ttk.Entry(
+        ventana_login,
+        width=30,
+        show="*"
+    )
+    entrada_contrasena.pack()
+
+    def iniciar_sesion():
+
+        usuario = entrada_usuario.get().strip()
+        contrasena = entrada_contrasena.get().strip()
+
+        if usuario == "admin" and contrasena == "1234":
+
+            messagebox.showinfo(
+                "Inicio de sesión",
+                "Inicio de sesión correcto."
+            )
+
+            ventana_login.destroy()
+
+        else:
+
+            messagebox.showerror(
+                "Error",
+                "Usuario o contraseña incorrectos."
+            )
+
+    boton_entrar = ttk.Button(
+        ventana_login,
+        text="🔐 INICIAR SESIÓN",
+        command=iniciar_sesion
+    )
+
+    boton_entrar.pack(pady=25)
+# =========================================================
+# TEMA OSCURO
+# =========================================================
+
+def activar_tema_oscuro():
+
+    # VENTANA PRINCIPAL
+    ventana.configure(
+        bg="#1e1e1e"
+    )
+
+    # ENCABEZADO
+    encabezado.configure(
+        bg="#111111"
+    )
+
+    titulo.configure(
+        bg="#111111",
+        fg="white"
+    )
+
+    subtitulo.configure(
+        bg="#111111",
+        fg="#cccccc"
+    )
+
+    # FORMULARIO
+    formulario.configure(
+        bg="#1e1e1e",
+        fg="white"
+    )
+
+    # BUSCADOR
+    busqueda.configure(
+        bg="#1e1e1e",
+        fg="white"
+    )
+
+    # MARCO DE LA TABLA
+    marco_tabla.configure(
+        bg="#1e1e1e"
+    )
+
+    # =====================================================
+    # ESTILO DE LA TABLA
+    # =====================================================
+
+    estilo.configure(
+        "Treeview",
+        background="#252526",
+        foreground="white",
+        fieldbackground="#252526",
+        rowheight=32
+    )
+
+    estilo.configure(
+        "Treeview.Heading",
+        background="#333333",
+        foreground="white"
+    )
+
+    estilo.map(
+        "Treeview",
+        background=[
+            ("selected", "#555555")
+        ],
+        foreground=[
+            ("selected", "white")
+        ]
+    )
+
+    # =====================================================
+    # CAMPOS DE TEXTO
+    # =====================================================
+
+    estilo.configure(
+        "TEntry",
+        fieldbackground="#333333",
+        foreground="white"
+    )
+
+    estilo.configure(
+        "TCombobox",
+        fieldbackground="#333333",
+        foreground="white"
+    )
+
+    # =====================================================
+    # ETIQUETAS DEL FORMULARIO
+    # =====================================================
+
+    for widget in formulario.winfo_children():
+
+        if isinstance(widget, tk.Label):
+            widget.configure(
+                bg="#1e1e1e",
+                fg="white"
+            )
+
+    # =====================================================
+    # ETIQUETAS DEL BUSCADOR
+    # =====================================================
+
+    for widget in busqueda.winfo_children():
+
+        if isinstance(widget, tk.Label):
+            widget.configure(
+                bg="#1e1e1e",
+                fg="white"
+            )
+
+    messagebox.showinfo(
+        "Tema oscuro",
+        "Tema oscuro activado."
+    )
+    # =========================================================
+# EDITAR
+# =========================================================
+
+def editar():
+
     seleccionado = tabla.selection()
 
     if not seleccionado:
         messagebox.showwarning(
-            "Eliminar",
+            "Editar",
             "Selecciona un departamento de la tabla."
         )
         return
@@ -269,35 +561,138 @@ def eliminar():
     item = tabla.item(seleccionado[0])
     valores = item["values"]
 
-    id_departamento = valores[0]
+    # Cargar datos seleccionados en el formulario
+    entrada_departamento.delete(0, tk.END)
+    entrada_departamento.insert(0, valores[1])
 
-    confirmar = messagebox.askyesno(
-        "Confirmar eliminación",
-        "¿Seguro que quieres eliminar este departamento?"
+    entrada_nombre.delete(0, tk.END)
+    entrada_nombre.insert(0, valores[2])
+
+    entrada_apellido.delete(0, tk.END)
+    entrada_apellido.insert(0, valores[3])
+
+    entrada_torre.delete(0, tk.END)
+    entrada_torre.insert(0, valores[4])
+
+    entrada_numero.delete(0, tk.END)
+    entrada_numero.insert(0, valores[5])
+
+    combo_estado.set(valores[6])
+
+    # Guardar el ID que estamos editando
+    ventana.id_editando = valores[0]
+
+    messagebox.showinfo(
+        "Editar",
+        "Modifica los datos y después presiona GUARDAR CAMBIOS."
     )
+    # =========================================================
+# GUARDAR CAMBIOS
+# =========================================================
 
-    if not confirmar:
+def guardar_cambios():
+
+    if not hasattr(ventana, "id_editando"):
+        messagebox.showwarning(
+            "Editar",
+            "Primero selecciona un departamento y presiona EDITAR."
+        )
+        return
+
+    departamento = entrada_departamento.get().strip()
+    nombre = entrada_nombre.get().strip()
+    apellido = entrada_apellido.get().strip()
+    torre = entrada_torre.get().strip()
+    numero = entrada_numero.get().strip()
+    habilitado = combo_estado.get()
+
+    if not departamento or not nombre or not apellido:
+        messagebox.showwarning(
+            "Datos incompletos",
+            "Completa departamento, nombre y apellido."
+        )
         return
 
     conexion = conectar()
     cursor = conexion.cursor()
 
-    cursor.execute(
-        "DELETE FROM departamentos WHERE id = ?",
-        (id_departamento,)
-    )
+    cursor.execute("""
+        UPDATE departamentos
+        SET
+            departamento = ?,
+            nombre = ?,
+            apellido = ?,
+            torre = ?,
+            numero = ?,
+            habilitado = ?
+        WHERE id = ?
+    """, (
+        departamento,
+        nombre,
+        apellido,
+        torre,
+        numero,
+        habilitado,
+        ventana.id_editando
+    ))
 
     conexion.commit()
     conexion.close()
 
     messagebox.showinfo(
-        "Eliminado",
-        "El departamento fue eliminado."
+        "Actualizado",
+        "El departamento fue actualizado correctamente."
     )
 
+    del ventana.id_editando
+    limpiar()
     cargar_datos()
-
-
+ # =========================================================
+ # ELIMINAR
+ # =========================================================
+ 
+def eliminar():
+     seleccionado = tabla.selection()
+ 
+     if not seleccionado:
+         messagebox.showwarning(
+             "Eliminar",
+             "Selecciona un departamento de la tabla."
+         )
+         return
+ 
+     item = tabla.item(seleccionado[0])
+     valores = item["values"]
+ 
+     id_departamento = valores[0]
+ 
+     confirmar = messagebox.askyesno(
+         "Confirmar eliminación",
+         "¿Seguro que quieres eliminar este departamento?"
+     )
+ 
+     if not confirmar:
+         return
+ 
+     conexion = conectar()
+     cursor = conexion.cursor()
+ 
+     cursor.execute(
+         "DELETE FROM departamentos WHERE id = ?",
+         (id_departamento,)
+     )
+ 
+     conexion.commit()
+     conexion.close()
+ 
+     messagebox.showinfo(
+         "Eliminado",
+         "El departamento fue eliminado."
+     )
+ 
+     cargar_datos()
+ 
+    
 # =========================================================
 # LIMPIAR
 # =========================================================
@@ -563,81 +958,106 @@ combo_estado.grid(
     padx=8
 )
 
+# =========================================================
+# MENÚ DE TRES PUNTOS
+# =========================================================
+
+def mostrar_menu(event=None):
+
+    menu = tk.Menu(
+        ventana,
+        tearoff=0
+    )
+    menu.add_command(
+    label="✏️ Editar",
+    command=editar
+    )
+
+    menu.add_command(
+        label="💾 Guardar cambios",
+        command=guardar_cambios
+    )
+    # BOTONES DEL SISTEMA
+    menu.add_command(
+        label="➕ Agregar",
+        command=agregar
+    )
+
+    menu.add_command(
+        label="💾 Guardar",
+        command=guardar
+    )
+
+    menu.add_command(
+        label="🗑 Eliminar",
+        command=eliminar
+    )
+
+    menu.add_command(
+        label="🧹 Limpiar",
+        command=limpiar
+    )
+
+    menu.add_command(
+        label="🔄 Actualizar",
+        command=cargar_datos
+    )
+
+    menu.add_separator()
+
+    # OTRAS OPCIONES
+    menu.add_command(
+        label="📜 Historia",
+        command=mostrar_historia
+    )
+
+    menu.add_command(
+        label="🔐 Inicio de sesión",
+        command=mostrar_login
+    )
+
+    menu.add_command(
+        label="🌙 Tema oscuro",
+        command=activar_tema_oscuro
+    )
+
+    menu.add_separator()
+
+    menu.add_command(
+        label="❌ Salir",
+        command=ventana.destroy
+    )
+
+    # Mostrar menú debajo de ⋮
+    menu.post(
+        boton_menu.winfo_rootx(),
+        boton_menu.winfo_rooty() + boton_menu.winfo_height()
+    )
+
 
 # =========================================================
-# BOTONES
+# BOTÓN DE TRES PUNTOS
 # =========================================================
 
-zona_botones = tk.Frame(
-    ventana
+boton_menu = tk.Button(
+    encabezado,
+    text="⋮",
+    bg="#17202A",
+    fg="white",
+    activebackground="#17202A",
+    activeforeground="white",
+    font=("Arial", 24, "bold"),
+    bd=0,
+    relief="flat",
+    cursor="hand2",
+    command=mostrar_menu
 )
 
-zona_botones.pack(
-    fill="x",
-    padx=20,
-    pady=5
+boton_menu.place(
+    relx=0.97,
+    rely=0.5,
+    anchor="center"
 )
-
-
-boton_agregar = ttk.Button(
-    zona_botones,
-    text="➕ AGREGAR",
-    command=agregar
-)
-
-boton_agregar.pack(
-    side="left",
-    padx=5
-)
-
-
-boton_guardar = ttk.Button(
-    zona_botones,
-    text="💾 GUARDAR",
-    command=guardar
-)
-
-boton_guardar.pack(
-    side="left",
-    padx=5
-)
-
-
-boton_eliminar = ttk.Button(
-    zona_botones,
-    text="🗑 ELIMINAR",
-    command=eliminar
-)
-
-boton_eliminar.pack(
-    side="left",
-    padx=5
-)
-
-
-boton_limpiar = ttk.Button(
-    zona_botones,
-    text="🧹 LIMPIAR",
-    command=limpiar
-)
-
-boton_limpiar.pack(
-    side="left",
-    padx=5
-)
-
-
-boton_actualizar = ttk.Button(
-    zona_botones,
-    text="🔄 ACTUALIZAR",
-    command=cargar_datos
-)
-
-boton_actualizar.pack(
-    side="left",
-    padx=5
-)
-
 
 # =========================================================
 # BUSCADOR
@@ -679,7 +1099,6 @@ boton_buscar.pack(
     side="left",
     padx=5
 )
-
 
 
 
