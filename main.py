@@ -1510,5 +1510,4 @@ cargar_datos()
 ventana.mainloop()
 
 #=============
-# Prueba de edicion
-#============
+# Prueba  edite dos veced
